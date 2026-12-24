@@ -3,6 +3,7 @@ import {
   type SessionUser,
   type StaffRegistrationDto,
   changeRaceNumberSchema,
+  changeTeamSchema,
   updateInspectionSchema,
 } from '@mxpro/shared';
 import { AppError } from '../errors.ts';
@@ -163,4 +164,41 @@ export async function changeRaceNumber(
     throw err;
   }
   return toStaffDto(await findInEvent(db, eventId, id));
+}
+
+/**
+ * Correção da equipe do piloto (a que aparece no telão). Auditada com antes e depois; sem motivo, porque não
+ * mexe em tempo, resultado nem dinheiro. `heatIds` = baterias da categoria, para o ao vivo mostrar o nome novo.
+ */
+export async function changeTeam(
+  db: PrismaClient,
+  eventId: string,
+  id: string,
+  body: unknown,
+  user: SessionUser,
+  now: Date,
+): Promise<{ row: StaffRegistrationDto; heatIds: string[] }> {
+  const { team } = changeTeamSchema.parse(body);
+  await editableEvent(db, eventId);
+  return db.$transaction(async (tx) => {
+    const reg = await findInEvent(tx, eventId, id);
+    if (reg.status !== 'PENDING_PAYMENT' && reg.status !== 'CONFIRMED') {
+      throw new AppError(409, 'REGISTRATION_NOT_ACTIVE', 'Só dá para mudar a equipe de inscrições ativas (confirmadas ou aguardando pagamento).');
+    }
+    if (reg.team === team) return { row: toStaffDto(reg), heatIds: [] };
+    const updated = await tx.registration.update({ where: { id }, data: { team }, include: staffInclude });
+    await tx.auditLog.create({
+      data: {
+        entityType: 'registration',
+        entityId: id,
+        action: 'registration.team.change',
+        before: { team: reg.team },
+        after: { team },
+        userId: user.id,
+        createdAt: now,
+      },
+    });
+    const heats = await tx.heatCategory.findMany({ where: { eventCategoryId: updated.eventCategoryId }, select: { heatId: true } });
+    return { row: toStaffDto(updated), heatIds: heats.map((h) => h.heatId) };
+  });
 }

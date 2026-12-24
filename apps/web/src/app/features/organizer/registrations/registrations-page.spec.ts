@@ -250,6 +250,54 @@ describe('RegistrationsPage (/painel/inscricoes)', () => {
     expect(numbers()).toContain('127');
   });
 
+  it('editar equipe: abre com a atual, valida o tamanho, mostra a recusa da API e atualiza a linha; vazio tira a equipe', async () => {
+    const fixture = await setup();
+    const dialog = el.querySelector<HTMLDialogElement>('dialog[aria-labelledby=team-dialog-title]')!;
+    const input = dialog.querySelector('input')!;
+    const open = async () => {
+      [...el.querySelectorAll('button')].find((b) => b.getAttribute('aria-label') === 'Editar a equipe do nº 27')!.click();
+      await fixture.whenStable();
+    };
+    const save = async (team: string) => {
+      input.value = team;
+      input.dispatchEvent(new Event('input'));
+      button('Salvar equipe', dialog)!.click();
+      await settle();
+    };
+    await open();
+    expect(dialog.open).toBe(true);
+    expect(input.value).toBe('Equipe Exemplo');
+
+    await save('x'.repeat(61));
+    await fixture.whenStable();
+    expect(dialog.textContent).toContain('Use no máximo 60 caracteres.');
+    http.expectNone(`${URL}/r27/team`);
+
+    await save('Trilha Norte');
+    http.expectOne(`${URL}/r27/team`).flush({ code: 'X', message: 'Evento encerrado.' }, { status: 400, statusText: 'Bad Request' });
+    await settle();
+    await fixture.whenStable();
+    expect(dialog.textContent).toContain('Evento encerrado.');
+    expect(dialog.open).toBe(true);
+
+    await save('  Trilha Norte ');
+    const req = http.expectOne(`${URL}/r27/team`);
+    expect(req.request.method).toBe('PATCH');
+    expect(req.request.body).toEqual({ team: 'Trilha Norte' });
+    req.flush({ ...ROWS[1]!, team: 'Trilha Norte' });
+    await settle();
+    await fixture.whenStable();
+    expect(dialog.open).toBe(false);
+    expect(bodyRows()[1]![1]).toBe('Rafael Menezes Trilha Norte');
+
+    await open();
+    await save('');
+    http.expectOne(`${URL}/r27/team`).flush({ ...ROWS[1]!, team: null });
+    await settle();
+    await fixture.whenStable();
+    expect(bodyRows()[1]![1]).toBe('Rafael Menezes r@mxpro.test');
+  });
+
   it('evento cancelado: só consulta (sem ações)', async () => {
     await setup({ event: { ...EVENT, status: 'CANCELED' } });
     expect(button('Aprovar')).toBeUndefined();

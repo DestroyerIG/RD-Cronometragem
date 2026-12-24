@@ -82,6 +82,16 @@ export const changeRaceNumberSchema = z.object({
 });
 export type ChangeRaceNumberRequest = z.input<typeof changeRaceNumberSchema>;
 
+/** Correção da equipe do piloto: vazio = sem equipe. O campo é obrigatório, para `{}` não apagar a equipe. */
+export const changeTeamSchema = z.object({
+  team: z
+    .string('Informe a equipe (vazio = sem equipe).')
+    .trim()
+    .max(60, 'Use no máximo 60 caracteres.')
+    .transform((v) => v || null),
+});
+export type ChangeTeamRequest = z.input<typeof changeTeamSchema>;
+
 /** Baixa manual do pagamento pela equipe: motivo obrigatório (fica na auditoria). */
 export const confirmPaymentSchema = z.object({
   reason: z

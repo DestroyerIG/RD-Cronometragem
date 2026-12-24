@@ -154,6 +154,9 @@
                       <button uiButton type="button" size="sm" variant="secondary" [disabled]="busyId() === r.id" [attr.aria-label]="'Trocar o número ' + r.raceNumber" (click)="openNumberDialog(r)">
                         Trocar nº
                       </button>
+                      <button uiButton type="button" size="sm" variant="secondary" [disabled]="busyId() === r.id" [attr.aria-label]="'Editar a equipe do nº ' + r.raceNumber" (click)="openTeamDialog(r)">
+                        Editar equipe
+                      </button>
                       @if (isOrganizer()) {
                         <button uiButton type="button" size="sm" variant="secondary" [disabled]="busyId() === r.id" [attr.aria-label]="'Trocar a categoria do nº ' + r.raceNumber" (click)="openCategoryDialog(r)">
                           Trocar categoria
@@ -223,6 +226,7 @@
 @if (selectedId(); as eventId) {
   <app-manual-registration-dialog [eventId]="eventId" (created)="onManualCreated()" />
   <app-confirm-payment-dialog [eventId]="eventId" (confirmed)="onPaymentConfirmed()" (conflicted)="list.reload()" />
+  <app-team-dialog [eventId]="eventId" (saved)="onTeamSaved($event)" (conflicted)="list.reload()" />
   <app-change-category-dialog [eventId]="eventId" (changed)="onCategoryChanged($event)" (conflicted)="list.reload()" />
   <app-difference-dialog
     [eventId]="eventId"

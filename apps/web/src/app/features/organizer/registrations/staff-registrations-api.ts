@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import type {
   ChangeCategoryRequest,
   ChangeRaceNumberRequest,
+  ChangeTeamRequest,
   ConfirmPaymentRequest,
   CreateManualRegistrationRequest,
   DifferenceReasonRequest,
@@ -26,6 +27,10 @@ export class StaffRegistrationsApi {
   }
   changeRaceNumber(eventId: string, id: string, body: ChangeRaceNumberRequest): Promise<StaffRegistrationDto> {
     return firstValueFrom(this.http.patch<StaffRegistrationDto>(`${eventRegistrationsUrl(eventId)}/${id}/race-number`, body));
+  }
+  /** Correção da equipe do piloto (vazio = sem equipe). */
+  changeTeam(eventId: string, id: string, body: ChangeTeamRequest): Promise<StaffRegistrationDto> {
+    return firstValueFrom(this.http.patch<StaffRegistrationDto>(`${eventRegistrationsUrl(eventId)}/${id}/team`, body));
   }
   /** Inscrição feita pela equipe, sem Pix: nasce confirmada. */
   createManual(eventId: string, body: CreateManualRegistrationRequest): Promise<StaffRegistrationDto> {

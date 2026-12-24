@@ -9,7 +9,7 @@ import {
 import { changeCategory, createDifferencePix, receiveDifference, refundDifference } from '../registrations/category-change.service.ts';
 import { confirmPaymentManually } from '../registrations/manual-payment.service.ts';
 import { createManualRegistration, searchPilots } from '../registrations/manual-registration.service.ts';
-import { changeRaceNumber, listEventRegistrations, setInspection } from '../registrations/staff-registrations.service.ts';
+import { changeRaceNumber, changeTeam, listEventRegistrations, setInspection } from '../registrations/staff-registrations.service.ts';
 import { sendEventLogo } from './event-logo-response.ts';
 import { idParam } from './params.ts';
 import { pixDeps } from './payments.ts';
@@ -90,6 +90,13 @@ export async function registrationRoutes(app: FastifyInstance): Promise<void> {
   app.patch('/events/:id/registrations/:registrationId/race-number', { preHandler: staff }, async (request) => {
     const row = await changeRaceNumber(app.db, eventId(request.params), staffRegistrationId(request.params), request.body ?? {}, request.user!, app.now());
     request.log.info({ userId: request.user!.id, registrationId: row.id, raceNumber: row.raceNumber }, 'nº de largada trocado');
+    return row;
+  });
+  // Correção da equipe: o ao vivo é avisado para o telão aberto mostrar o nome novo.
+  app.patch('/events/:id/registrations/:registrationId/team', { preHandler: staff }, async (request) => {
+    const { row, heatIds } = await changeTeam(app.db, eventId(request.params), staffRegistrationId(request.params), request.body ?? {}, request.user!, app.now());
+    for (const heatId of heatIds) app.live.notifyHeatChanged(heatId);
+    request.log.info({ userId: request.user!.id, registrationId: row.id }, 'equipe da inscrição alterada');
     return row;
   });
   // Baixa manual do pagamento (comprovante conferido, dinheiro, Pix direto): motivo obrigatório, auditada.
