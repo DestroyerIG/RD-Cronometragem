@@ -217,6 +217,25 @@ describe('telao.js (telão para qualquer navegador de TV)', () => {
     ]);
   });
 
+  it('equipe embaixo do nome, na bateria e no Enduro; sem equipe, só o nome; nada é interpretado como HTML', () => {
+    // Nome e equipe de cada linha (nulo = a linha da equipe não existe).
+    const pilots = () =>
+      [...document.querySelectorAll('tbody tr')].map((tr) => [
+        tr.querySelector('.nome')?.textContent,
+        tr.querySelector('.equipe')?.textContent ?? null,
+      ]);
+    startBoard();
+    const rows = [{ ...liveRow('27', 1), team: 'Barro & <b>Cia</b>' }, liveRow('8', 2)];
+    take('/api/public/live/heats/h1').reply(200, liveHeat('h1', 1, { rows }));
+    expect(pilots()).toEqual([['Piloto 27', 'Barro & <b>Cia</b>'], ['Piloto 8', null]]);
+
+    startBoard(liveEvent(null, { categories: [{ id: 'end', name: 'Elite', modality: 'ENDURO' }] }));
+    const day = enduroDay();
+    day.rows[0]!.team = 'Trilha Norte';
+    take(`${EVENT}/categories/end/day`).reply(200, day);
+    expect(pilots()).toEqual([['Ana Souza', 'Trilha Norte'], ['Bia Lima', null], ['Caio Reis', null]]);
+  });
+
   it('marca e patrocinadores vêm da API; logo que não carrega vira o nome; nada é interpretado como HTML', () => {
     startBoard(liveEvent(null, { sponsors: [{ name: '<b>Óleo</b>', logoUrl: '/logo.webp' }] }));
     take('/api/settings/branding').reply(200, { brandName: 'TRILHA SUL', brandNameAccent: 'TRILHA', primaryColor: '#1C7ED6', logoUrl: null });
