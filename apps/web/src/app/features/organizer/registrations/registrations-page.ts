@@ -28,6 +28,7 @@ import { ChangeCategoryDialog } from './change-category-dialog/change-category-d
 import { ConfirmPaymentDialog } from './confirm-payment-dialog/confirm-payment-dialog';
 import { DifferenceDialog } from './difference-dialog/difference-dialog';
 import { ManualRegistrationDialog } from './manual-registration-dialog/manual-registration-dialog';
+import { TeamDialog } from './team-dialog/team-dialog';
 import { StaffRegistrationsApi, eventRegistrationsUrl } from './staff-registrations-api';
 
 interface NumberFormModel {
@@ -40,11 +41,11 @@ const fail = (message: string) => ({ kind: 'race-number', message });
 /**
  * Inscritos - Check-in e vistoria (/painel/inscricoes), PDF página 5.
  * Secretaria e organizador: filtros por categoria e situação, busca por nome ou número, vistoria
- * e troca do nº de largada (com motivo, que fica na auditoria).
+ * troca do nº de largada (com motivo, que fica na auditoria) e correção da equipe.
  */
 @Component({
   selector: 'app-registrations-page',
-  imports: [SignalFormField, FormField, Control, Button, StatusBadge, Table, ManualRegistrationDialog, ConfirmPaymentDialog, ChangeCategoryDialog, DifferenceDialog],
+  imports: [SignalFormField, FormField, Control, Button, StatusBadge, Table, ManualRegistrationDialog, ConfirmPaymentDialog, ChangeCategoryDialog, DifferenceDialog, TeamDialog],
   templateUrl: './registrations-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -215,6 +216,19 @@ export class RegistrationsPage {
   protected onDifferenceUpdated(updated: StaffRegistrationDto): void {
     this.replaceRow(updated);
     if ((updated.balanceCents ?? 0) === 0) this.toasts.show(`Diferença de ${updated.pilot.name} resolvida.`, { tone: 'ok' });
+  }
+
+  // ─── Equipe do piloto (diálogo próprio) ───
+  private readonly teamDialog = viewChild.required(TeamDialog);
+
+  protected openTeamDialog(row: StaffRegistrationDto): void {
+    this.teamDialog().open(row);
+  }
+
+  protected onTeamSaved(updated: StaffRegistrationDto): void {
+    this.replaceRow(updated);
+    this.error.set(null);
+    this.toasts.show(updated.team ? `Equipe de ${updated.pilot.name}: ${updated.team}.` : `${updated.pilot.name} ficou sem equipe.`, { tone: 'ok' });
   }
 
   // ─── Troca do nº de largada (diálogo) ───

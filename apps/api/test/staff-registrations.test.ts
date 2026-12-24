@@ -1,5 +1,5 @@
 import type { PrismaClient } from '@mxpro/db';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { actingAs, createUser, integrationApp, resetDb, testDb } from './db-helpers.ts';
 
 /** Lista de inscritos, vistoria, troca de nº de largada e totais do painel (secretaria/organizador). */
@@ -155,6 +155,46 @@ describe('troca do nº de largada', () => {
     await org('POST', `/api/events/${event.id}/cancel`, {});
     const res = await sec('PATCH', `${url}/${r27.id}/race-number`, { raceNumber: '1', reason: 'Depois de cancelar' });
     expect(res.json().code).toBe('EVENT_LOCKED');
+  });
+});
+
+describe('correção da equipe', () => {
+  it('troca, audita antes e depois e avisa o ao vivo; vazio tira a equipe; salvar igual não grava nada', async () => {
+    const { url, r27, mx2 } = await setup();
+    const notify = vi.spyOn(app.live, 'notifyHeatChanged');
+    const { heatId } = await db.heatCategory.findFirstOrThrow({ where: { eventCategoryId: mx2.id } });
+
+    const res = await sec('PATCH', `${url}/${r27.id}/team`, { team: '  Trilha Norte ' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().team).toBe('Trilha Norte');
+    expect(notify.mock.calls).toEqual([[heatId]]);
+    const [log] = await db.auditLog.findMany();
+    expect(log).toMatchObject({ entityType: 'registration', entityId: r27.id, action: 'registration.team.change', before: { team: null }, after: { team: 'Trilha Norte' } });
+    expect(log!.userId).not.toBeNull();
+
+    expect((await sec('PATCH', `${url}/${r27.id}/team`, { team: 'Trilha Norte' })).statusCode).toBe(200);
+    expect(await db.auditLog.count()).toBe(1);
+    expect(notify).toHaveBeenCalledTimes(1);
+
+    expect((await org('PATCH', `${url}/${r27.id}/team`, { team: ' ' })).json().team).toBeNull();
+    expect((await db.registration.findUniqueOrThrow({ where: { id: r27.id } })).team).toBeNull();
+  });
+
+  it('recusa: corpo sem equipe (não apaga), texto longo, inscrição vencida, outro evento, outros perfis e evento cancelado', async () => {
+    const { event, url, r27, noSlot } = await setup();
+    await db.registration.update({ where: { id: r27.id }, data: { team: 'Equipe Alfa' } });
+    expect((await sec('PATCH', `${url}/${r27.id}/team`, {})).statusCode).toBe(400);
+    expect((await sec('PATCH', `${url}/${r27.id}/team`, { team: 'x'.repeat(61) })).json().details[0].field).toBe('team');
+    expect((await sec('PATCH', `${url}/${noSlot.id}/team`, { team: 'A' })).json().code).toBe('REGISTRATION_NOT_ACTIVE');
+    for (const role of ['PILOT', 'TIMEKEEPER'] as const) {
+      expect((await (await actingAs(app, db, role))('PATCH', `${url}/${r27.id}/team`, { team: 'A' })).statusCode).toBe(403);
+    }
+    const other = (await org('POST', '/api/events', { name: 'Outro', startDate: '2027-04-01', endDate: '2027-04-01', venue: 'P', city: 'Lages', state: 'SC' })).json();
+    expect((await sec('PATCH', `/api/events/${other.id}/registrations/${r27.id}/team`, { team: 'A' })).statusCode).toBe(404);
+    await org('POST', `/api/events/${event.id}/cancel`, {});
+    expect((await sec('PATCH', `${url}/${r27.id}/team`, { team: 'A' })).json().code).toBe('EVENT_LOCKED');
+    expect((await db.registration.findUniqueOrThrow({ where: { id: r27.id } })).team).toBe('Equipe Alfa');
+    expect(await db.auditLog.count({ where: { action: 'registration.team.change' } })).toBe(0);
   });
 });
 
