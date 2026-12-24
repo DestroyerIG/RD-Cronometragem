@@ -781,6 +781,12 @@
     return '<td' + (className ? ' class="' + className + '"' : '') + (style ? ' style="' + style + '"' : '') + '>' + esc(value) + '</td>';
   }
 
+  /** Nome e, embaixo, a equipe (opcional na inscrição: sem ela, só o nome). */
+  function pilotCell(row) {
+    return '<td class="b"><span class="nome">' + esc(row.displayName) + '</span>' +
+      (row.team ? '<span class="equipe">' + esc(row.team) + '</span>' : '') + '</td>';
+  }
+
   function positionCell(text, position) {
     return td(text, 'b', position !== null && position <= 3 ? 'color:' + branding.primaryColor : '');
   }
@@ -805,7 +811,7 @@
       var r = rows[i];
       html += '<tr class="' + (up[r.raceNumber] ? 'subiu' : r.position === 1 ? 'lider' : '') + '">' +
         positionCell(codes[r.status] || (r.position === null ? '-' : r.position), r.position) +
-        td(r.raceNumber, 'b') + td(r.displayName, 'b') + td(r.laps) + td(lapTime(r.bestLapMs), 'tempo') + td(gapText(r.gap)) + '</tr>';
+        td(r.raceNumber, 'b') + pilotCell(r) + td(r.laps) + td(lapTime(r.bestLapMs), 'tempo') + td(gapText(r.gap)) + '</tr>';
     }
     return html + '</tbody></table>';
   }
@@ -825,11 +831,11 @@
     }
     if (!hasTime) return notice('Aguardando os tempos');
     var specials = day.specials || [];
-    // O piloto fica com o espaço que sobra; com muitas especiais, as colunas delas encolhem.
-    var width = Math.min(12, Math.floor(40 / Math.max(1, specials.length)));
-    var html = '<table><thead><tr>' + th('POS', 7) + th('Nº', 7) + th('PILOTO');
+    // O piloto fica com o espaço que sobra (17% ou mais); com muitas especiais, as colunas delas encolhem.
+    var width = Math.min(10, 45 / Math.max(1, specials.length));
+    var html = '<table class="enduro"><thead><tr>' + th('POS', 5) + th('Nº', 6) + th('PILOTO');
     for (i = 0; i < specials.length; i++) html += th(specials[i], width);
-    html += (hasPenalty ? th('PENAL. CH', 10) : '') + th('TOTAL', 14) + th('DIF.', 11) + '</tr></thead><tbody>';
+    html += (hasPenalty ? th('PENAL. CH', 8) : '') + th('TOTAL', 11) + th('DIF.', 8) + '</tr></thead><tbody>';
     var rows = pageOf(day.rows);
     for (i = 0; i < rows.length; i++) {
       var r = rows[i];
@@ -837,7 +843,7 @@
       var finished = cells.status === 'FINISHED';
       var pos = cells.status === 'INCOMPLETE' ? 'NC' : cells.status === 'OUT_OF_TIME' ? 'FT' : r.position === null ? '-' : r.position;
       html += '<tr class="' + (finished && r.position === 1 ? 'lider' : '') + '">' +
-        positionCell(pos, finished ? r.position : null) + td(r.raceNumber, 'b') + td(r.displayName, 'b');
+        positionCell(pos, finished ? r.position : null) + td(r.raceNumber, 'b') + pilotCell(r);
       for (j = 0; j < specials.length; j++) html += td(longTime(cells.specials[j]), 'menor');
       html += (hasPenalty ? td(penaltyText(cells.chPenaltyMs), 'menor') : '') +
         td(finished ? longTime(cells.totalMs) : '-', 'b tempo') + td(finished && cells.gapMs ? gapTime(cells.gapMs) : '-') + '</tr>';

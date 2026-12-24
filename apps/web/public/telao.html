@@ -54,13 +54,20 @@
 
     table { width: 100%; table-layout: fixed; border-collapse: collapse; }
     th { height: .4rem; padding: 0 .14rem; text-align: left; font-size: .18rem; color: #9aa0a8; }
-    td { height: .58rem; padding: 0 .14rem; border-top: 1px solid #22262d; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-    .sem-patrocinio td { height: .64rem; }
+    td { height: .61rem; padding: 0 .14rem; border-top: 1px solid #22262d; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .sem-patrocinio td { height: .7rem; }
     tr.lider td { background: #2a2118; }
     tr.subiu td { background: #7a3a17; }
     td.b { font-weight: bold; }
+    /* Piloto: nome e, embaixo, a equipe. As duas linhas cabem na altura da célula. */
+    .nome, .equipe { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .nome { line-height: .3rem; }
+    .equipe { line-height: .23rem; font-size: .2rem; font-weight: normal; color: #b9bec6; }
     td.tempo { color: #74c0fc; }
     td.menor { font-size: .22rem; }
+    /* Enduro tem muitas colunas: a largura delas já inclui o respiro, senão a do piloto some. */
+    .enduro th, .enduro td { -webkit-box-sizing: border-box; box-sizing: border-box; padding: 0 .07rem; }
+    .enduro th:first-child, .enduro td:first-child { padding-left: .14rem; }
     .legenda { margin: .06rem .14rem 0; font-size: .16rem; }
     #cheia { position: absolute; top: 1rem; right: .2rem; padding: .12rem .24rem; border: 1px solid #9aa0a8; background: #1a1d23; color: #fff; font-size: .22rem; font-weight: bold; }
     #cheia.hide { display: none; }
